@@ -193,38 +193,57 @@ const mic = document.createElement("button");
 mic.textContent = "Activate microphone";
 document.getElementById("response").before(mic);
 
+
 mic.onclick = function() {
   const Recognition = window.SpeechRecognition ||
     window.webkitSpeechRecognition;
 
   if (!Recognition) {
-    alert("Voice recognition unavailable on this browser.");
+    alert("Voice recognition unavailable.");
     return;
   }
 
   const recognition = new Recognition();
   recognition.lang = "en-US";
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  let heard = "";
+  let timer;
 
   recognition.onstart = function() {
     mic.textContent = "Listening...";
+    timer = setTimeout(() => {
+      recognition.stop();
+    }, 10000);
   };
 
   recognition.onresult = function(event) {
-    document.getElementById("command").value =
-      event.results[0][0].transcript;
-    execute();
+    heard = event.results[0][0].transcript;
+    document.getElementById("command").value = heard;
+    recognition.stop();
   };
 
   recognition.onend = function() {
+    clearTimeout(timer);
     mic.textContent = "Activate microphone";
+
+    if (heard) {
+      setTimeout(() => execute(), 500);
+    }
   };
 
-  recognition.onerror = function() {
+  recognition.onerror = function(event) {
+    clearTimeout(timer);
     mic.textContent = "Activate microphone";
+    document.getElementById("response").textContent =
+      "Microphone error: " + event.error;
   };
 
+  window.speechSynthesis.cancel();
   recognition.start();
 };
+
 
 </script>
 
