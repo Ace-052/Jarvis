@@ -169,6 +169,63 @@ document.getElementById("command")
   });
 
 renderTasks();
+  
+function speak(message) {
+  if (!("speechSynthesis" in window)) return;
+
+  const speech = new SpeechSynthesisUtterance(message);
+  speech.lang = "en-GB";
+  speech.rate = 0.95;
+  speech.pitch = 0.85;
+
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(speech);
+}
+
+const originalExecute = execute;
+
+execute = function() {
+  originalExecute();
+  speak(document.getElementById("response").textContent);
+};
+
+const mic = document.createElement("button");
+mic.textContent = "Activate microphone";
+document.getElementById("response").before(mic);
+
+mic.onclick = function() {
+  const Recognition = window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!Recognition) {
+    alert("Voice recognition unavailable on this browser.");
+    return;
+  }
+
+  const recognition = new Recognition();
+  recognition.lang = "en-US";
+
+  recognition.onstart = function() {
+    mic.textContent = "Listening...";
+  };
+
+  recognition.onresult = function(event) {
+    document.getElementById("command").value =
+      event.results[0][0].transcript;
+    execute();
+  };
+
+  recognition.onend = function() {
+    mic.textContent = "Activate microphone";
+  };
+
+  recognition.onerror = function() {
+    mic.textContent = "Activate microphone";
+  };
+
+  recognition.start();
+};
+
 </script>
 
 </body>
