@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS Command Center</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  background: #030b14;
+  color: #66d9ff;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  margin: 0;
+  padding: 25px;
+}
+h1 { letter-spacing: 10px; }
+.core {
+  width: 180px;
+  height: 180px;
+  border: 4px solid #00bfff;
+  border-radius: 50%;
+  margin: 40px auto;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 35px #0088cc;
+  animation: pulse 3s infinite;
+}
+@keyframes pulse {
+  50% { box-shadow: 0 0 65px #00bfff; }
+}
+.panel {
+  border: 1px solid #176080;
+  border-radius: 10px;
+  padding: 20px;
+  margin: 20px auto;
+  max-width: 650px;
+  background: #081725;
+}
+input, button {
+  padding: 12px;
+  margin: 5px;
+  border: 1px solid #00bfff;
+  border-radius: 5px;
+  background: #07121f;
+  color: #66d9ff;
+  font-size: 16px;
+}
+input[type=text] { width: 65%; }
+button { cursor: pointer; }
+button:hover { background: #123d56; }
+.task { text-align: left; padding: 8px; }
+#response { min-height: 45px; }
+</style>
+</head>
+<body>
+
+<h1>J.A.R.V.I.S.</h1>
+<p>PERSONAL COMMAND CENTER</p>
+<div id="clock"></div>
+
+<div class="core">ONLINE</div>
+
+<div class="panel">
+  <h2>COMMAND TERMINAL</h2>
+  <input id="command" type="text"
+    placeholder="Enter command...">
+  <button onclick="execute()">Execute</button>
+  <p id="response">Awaiting instructions.</p>
+</div>
+
+<div class="panel">
+  <h2>PROJECT REBIRTH</h2>
+  <p id="progress"></p>
+  <div id="tasks"></div>
+  <button onclick="resetTasks()">Reset checklist</button>
+</div>
+
+<script>
+const tasks = [
+  "Morning routine",
+  "Breakfast and hydration",
+  "Movement or recovery",
+  "GED study",
+  "Daily responsibilities",
+  "Evening preparation"
+];
+
+let completed = JSON.parse(
+  localStorage.getItem("jarvisTasks") || "{}"
+);
+
+function updateClock() {
+  document.getElementById("clock").textContent =
+    new Date().toLocaleString();
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+
+function renderTasks() {
+  const container = document.getElementById("tasks");
+  container.innerHTML = "";
+
+  tasks.forEach((task, i) => {
+    const row = document.createElement("div");
+    row.className = "task";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = !!completed[i];
+
+    checkbox.onchange = () => {
+      completed[i] = checkbox.checked;
+      localStorage.setItem(
+        "jarvisTasks", JSON.stringify(completed)
+      );
+      renderTasks();
+    };
+
+    row.appendChild(checkbox);
+    row.appendChild(document.createTextNode(task));
+    container.appendChild(row);
+  });
+
+  const count = tasks.filter(
+    (_, i) => completed[i]
+  ).length;
+
+  document.getElementById("progress").textContent =
+    count + " / " + tasks.length + " completed";
+}
+
+function resetTasks() {
+  completed = {};
+  localStorage.removeItem("jarvisTasks");
+  renderTasks();
+}
+
+function execute() {
+  const command = document.getElementById("command")
+    .value.toLowerCase().trim();
+
+  let response;
+
+  if (command.includes("status")) {
+    response = "All prototype systems operational.";
+  } else if (command.includes("time")) {
+    response = new Date().toLocaleTimeString();
+  } else if (command.includes("briefing")) {
+    response = "Review your daily objectives and commitments.";
+  } else if (command.includes("next")) {
+    response = tasks.find(
+      (_, i) => !completed[i]
+    ) || "All daily objectives completed.";
+  } else if (command.includes("hello")) {
+    response = "JARVIS online. Awaiting instructions.";
+  } else {
+    response = "Command not recognized. AI integration pending.";
+  }
+
+  document.getElementById("response").textContent = response;
+}
+
+document.getElementById("command")
+  .addEventListener("keydown", event => {
+    if (event.key === "Enter") execute();
+  });
+
+renderTasks();
+</script>
+
+</body>
+</html>
